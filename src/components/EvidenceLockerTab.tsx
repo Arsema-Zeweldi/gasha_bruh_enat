@@ -7,7 +7,6 @@ import {
   Fingerprint,
   Lock,
   ScanText,
-  Sparkles,
   Square,
   Trash2,
   UploadCloud,

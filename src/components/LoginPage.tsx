@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Eye, EyeOff, KeyRound, Lock, Shield, User } from "lucide-react";
+import { Eye, EyeOff, Lock, Shield, User } from "lucide-react";
 import { useTranslation } from "../i18n";
 import { LanguageDropdown } from "./LanguageDropdown";
 
@@ -14,7 +14,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onNavigate,
   onSubmitLogin,
   onForgotPassword,
-  onTriggerPinModal,
 }) => {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
