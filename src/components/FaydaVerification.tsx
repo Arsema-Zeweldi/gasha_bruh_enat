@@ -1,5 +1,5 @@
 import React from "react";
-import { IdCard, Lock, Shield, ShieldCheck } from "lucide-react";
+import { IdCard, Lock, ShieldCheck } from "lucide-react";
 import { useTranslation } from "../i18n";
 import { LanguageDropdown } from "./LanguageDropdown";
 
@@ -40,9 +40,6 @@ export const Fayda: React.FC<FaydaProps> = ({
             }}
             className="flex items-center gap-gutter-sm"
           >
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary">
-              <Shield className="w-5 h-5" aria-hidden="true" />
-            </span>
             <span className="font-headline text-headline-sm text-on-surface">
               {t("app.brand")}
             </span>

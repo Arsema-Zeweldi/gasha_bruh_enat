@@ -6,13 +6,10 @@ import {
   HeartHandshake,
   IdCard,
   KeyRound,
-  Lock,
   LockKeyhole,
   Megaphone,
   Menu,
   ScanFace,
-  Shield,
-  ShieldCheck,
   UserX,
   X,
 } from "lucide-react";
@@ -20,21 +17,16 @@ import { useTranslation } from "../i18n";
 import { LanguageDropdown } from "./LanguageDropdown";
 
 interface WeatherDisguiseProps {
-  onTriggerPinModal?: () => void;
   onNavigate?: (route: string) => void;
 }
 
 export const WeatherDisguise: React.FC<WeatherDisguiseProps> = ({
-  onTriggerPinModal,
   onNavigate,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t } = useTranslation();
 
-  const navigate = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    route: string,
-  ) => {
+  const navigate = (e: React.MouseEvent<HTMLAnchorElement>, route: string) => {
     setMobileMenuOpen(false);
     if (onNavigate) {
       e.preventDefault();
@@ -51,9 +43,6 @@ export const WeatherDisguise: React.FC<WeatherDisguiseProps> = ({
             onClick={(e) => navigate(e, "/")}
             className="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
           >
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary">
-              <Shield className="w-5 h-5" aria-hidden="true" />
-            </span>
             <div className="flex items-baseline gap-gutter-xs">
               <span
                 className="font-headline text-headline-sm text-on-surface"
@@ -96,17 +85,6 @@ export const WeatherDisguise: React.FC<WeatherDisguiseProps> = ({
 
           <div className="hidden md:flex items-center gap-gutter-sm">
             <LanguageDropdown />
-            {onTriggerPinModal && (
-              <button
-                type="button"
-                onClick={onTriggerPinModal}
-                className="inline-flex items-center justify-center gap-1.5 bg-surface hover:bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline font-label text-label-sm px-gutter-sm py-2 rounded transition-colors duration-state-change"
-                title="Quick Vault PIN Unlock"
-              >
-                <KeyRound className="w-4 h-4" aria-hidden="true" />
-                <span>Vault PIN</span>
-              </button>
-            )}
             <a
               href="#/login"
               onClick={(e) => navigate(e, "/login")}
@@ -134,7 +112,9 @@ export const WeatherDisguise: React.FC<WeatherDisguiseProps> = ({
               type="button"
               id="mobile-menu-btn"
               aria-label={
-                mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
+                mobileMenuOpen
+                  ? "Close navigation menu"
+                  : "Open navigation menu"
               }
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -201,22 +181,12 @@ export const WeatherDisguise: React.FC<WeatherDisguiseProps> = ({
         <section className="bg-surface border-b border-outline">
           <div className="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-xl md:py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
             <div className="lg:col-span-6 flex flex-col gap-gutter-lg">
-              <div className="inline-flex items-center gap-gutter-sm self-start px-gutter-md py-1.5 rounded-full bg-primary-container text-on-primary-container">
-                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span
-                  className="font-label text-label-sm"
-                  data-design-text-token="label-sm"
-                >
-                  {t("app.tagline")}
-                </span>
-              </div>
-
               <h1
                 data-component-id="typography-display"
                 data-component-type="typography"
                 data-component-variant="display"
                 data-design-text-token="display-lg"
-                className="font-headline text-display-lg-mobile md:text-display-lg text-on-surface text-balance"
+                className="mt-15 font-headline text-display-lg-mobile md:text-display-lg text-on-surface text-balance"
               >
                 {t("landing.title")}
               </h1>
@@ -470,10 +440,6 @@ export const WeatherDisguise: React.FC<WeatherDisguiseProps> = ({
         >
           <div className="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
             <div className="lg:col-span-6 flex flex-col gap-gutter-md">
-              <span className="inline-flex items-center gap-1.5 self-start px-gutter-sm py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">
-                <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                {t("landing.privacyBadge")}
-              </span>
               <h2
                 className="font-headline text-headline-lg text-on-surface text-balance"
                 data-design-text-token="headline-lg"

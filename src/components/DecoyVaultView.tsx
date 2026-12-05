@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FileText, FolderOpen, LogOut, Plus, Shield } from 'lucide-react';
+import { FileText, FolderOpen, LogOut, Plus } from 'lucide-react';
 import type { DecoyNote, Language } from '../types/gasha';
 import { TRANSLATIONS } from '../i18n/translations';
 import { loadDecoyNotes, saveDecoyNote } from '../services/vaultDb';
@@ -51,9 +51,6 @@ export const DecoyVaultView: React.FC<DecoyVaultViewProps> = ({
       <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
-              <Shield className="h-5 w-5" />
-            </div>
             <div>
               <h1 className="text-base font-bold text-white">{t.appName}</h1>
               <p className="text-[11px] text-slate-400">{t.vaultDecoyBadge}</p>

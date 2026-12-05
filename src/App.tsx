@@ -163,7 +163,9 @@ export function App() {
   // Update page title by active route
   useEffect(() => {
     document.title =
-      route === "/" ? "GASHA (ጋሻ) • Digital Safety" : "GASHA (ጋሻ) • Safety Vault";
+      route === "/"
+        ? "GASHA (ጋሻ) — Women’s Digital Safety & Support Platform"
+        : "GASHA (ጋሻ) • Safety Vault";
   }, [route]);
 
   const handlePanicExit = useCallback(() => {
@@ -400,12 +402,7 @@ export function App() {
 
       case "/":
       default:
-        return (
-          <WeatherDisguise
-            onNavigate={navigate}
-            onTriggerPinModal={() => setPinModalOpen(true)}
-          />
-        );
+        return <WeatherDisguise onNavigate={navigate} />;
     }
   };
 

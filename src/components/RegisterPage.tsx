@@ -5,7 +5,6 @@ import {
   IdCard,
   Lock,
   Mail,
-  Shield,
   ShieldCheck,
 } from "lucide-react";
 import { useTranslation } from "../i18n";
@@ -53,9 +52,6 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             }}
             className="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
           >
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary">
-              <Shield className="w-5 h-5" aria-hidden="true" />
-            </span>
             <span className="font-headline text-headline-sm text-on-surface">
               {t("app.brand")}
             </span>

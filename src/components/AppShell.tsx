@@ -6,7 +6,6 @@ import {
   Menu,
   ScanFace,
   Settings,
-  Shield,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -23,7 +22,13 @@ export interface NavItem {
 }
 
 export interface AppShellProps {
-  activeId: "dashboard" | "locker" | "threat" | "report" | "deepfake" | "settings";
+  activeId:
+    | "dashboard"
+    | "locker"
+    | "threat"
+    | "report"
+    | "deepfake"
+    | "settings";
   userName?: string;
   userInitials?: string;
   accountLabel?: string;
@@ -159,11 +164,8 @@ export const AppShell: React.FC<AppShellProps> = ({
           onClick={(e) => handleLinkClick(e, "/")}
           className="flex items-center gap-gutter-sm"
         >
-          <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary">
-            <Shield className="h-5 w-5" aria-hidden="true" />
-          </span>
           <span className="font-headline text-headline-sm text-on-surface">
-            {t("app.brand")}
+            Gasha
           </span>
           <span className="font-ethiopic text-ethiopic-sm text-primary">
             ጋሻ
@@ -207,9 +209,6 @@ export const AppShell: React.FC<AppShellProps> = ({
             onClick={(e) => handleLinkClick(e, "/")}
             className="flex items-center gap-gutter-sm"
           >
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary">
-              <Shield className="h-5 w-5" aria-hidden="true" />
-            </span>
             <span className="font-headline text-headline-sm text-on-surface">
               {t("app.brand")}
             </span>

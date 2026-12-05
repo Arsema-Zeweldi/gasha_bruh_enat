@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Eye, EyeOff, Lock, Shield, User } from "lucide-react";
+import { Eye, EyeOff, Lock, User } from "lucide-react";
 import { useTranslation } from "../i18n";
 import { LanguageDropdown } from "./LanguageDropdown";
 
@@ -44,9 +44,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             }}
             className="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
           >
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary">
-              <Shield className="w-5 h-5" aria-hidden="true" />
-            </span>
             <span className="font-headline text-headline-sm text-on-surface">
               {t("app.brand")}
             </span>
