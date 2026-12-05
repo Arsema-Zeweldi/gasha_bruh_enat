@@ -1,14 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#38bdf8" />
-      <stop offset="100%" stop-color="#0369a1" />
+    <linearGradient id="gasha-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#15803d" />
+      <stop offset="100%" stop-color="#14532d" />
     </linearGradient>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#sky)" />
-  <circle cx="48" cy="48" r="18" fill="#fde047" />
+  <rect width="128" height="128" rx="28" fill="url(#gasha-bg)" />
+  <!-- Shield silhouette (GASHA / ጋሻ) -->
   <path
-    d="M42 88h46a16 16 0 0 0 2-31.9 22 22 0 0 0-42.6-4.7A18 18 0 0 0 42 88Z"
-    fill="#f8fafc"
+    d="M64 20L28 34v28c0 24.4 15.4 45.2 36 52 20.6-6.8 36-27.6 36-52V34L64 20Z"
+    fill="#ffffff"
   />
+  <!-- Protective padlock inside shield -->
+  <path
+    d="M54 58v-6a10 10 0 0 1 20 0v6"
+    fill="none"
+    stroke="#15803d"
+    stroke-width="6"
+    stroke-linecap="round"
+  />
+  <rect x="46" y="57" width="36" height="27" rx="6" fill="#15803d" />
+  <circle cx="64" cy="69" r="3.5" fill="#dcfce7" />
+  <rect x="62.25" y="71" width="3.5" height="7" rx="1.75" fill="#dcfce7" />
 </svg>

@@ -1,11 +1,11 @@
 {
-  "name": "Addis Ababa Weather",
-  "short_name": "AA Weather",
-  "description": "Local Addis Ababa weather forecast & offline personal utilities",
+  "name": "GASHA (ጋሻ) • Digital Safety",
+  "short_name": "GASHA ጋሻ",
+  "description": "Women’s Digital Safety, Evidence Preservation & Anonymous Reporting Platform",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0284c7",
-  "theme_color": "#0ea5e9",
+  "background_color": "#f9fafb",
+  "theme_color": "#15803d",
   "icons": [
     {
       "src": "/icon.svg",

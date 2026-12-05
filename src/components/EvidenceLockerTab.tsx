@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckSquare,
@@ -11,23 +11,27 @@ import {
   Square,
   Trash2,
   UploadCloud,
-} from 'lucide-react';
-import type { EvidenceRecord, Language, ThreatTriageResult } from '../types/gasha';
-import { TRANSLATIONS } from '../i18n/translations';
-import { sha256Hex } from '../services/cryptoService';
-import { runOnDeviceOcr } from '../services/ocrService';
-import { exportEvidencePackPdf } from '../services/pdfExport';
+} from "lucide-react";
+import type {
+  EvidenceRecord,
+  Language,
+  ThreatTriageResult,
+} from "../types/gasha";
+import { TRANSLATIONS } from "../i18n/translations";
+import { sha256Hex } from "../services/cryptoService";
+import { runOnDeviceOcr } from "../services/ocrService";
+import { exportEvidencePackPdf } from "../services/pdfExport";
 import {
   analyzeThreatText,
   DEMO_SIMULATION_PRESETS,
   type DemoSimulationPreset,
-} from '../services/triageEngine';
+} from "../services/triageEngine";
 import {
   deleteEvidenceRecord,
   loadAllEvidenceDecrypted,
   saveEvidenceEncrypted,
-} from '../services/vaultDb';
-import { FirstHourActionCard } from './FirstHourActionCard';
+} from "../services/vaultDb";
+import { FirstHourActionCard } from "./FirstHourActionCard";
 
 interface EvidenceLockerTabProps {
   vaultKey: CryptoKey;
@@ -37,7 +41,7 @@ interface EvidenceLockerTabProps {
   onThreatTextUpdate: (combinedText: string) => void;
 }
 
-const ACCEPTED_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const ACCEPTED_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -48,7 +52,9 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-function getImageDimensions(dataUrl: string): Promise<{ width: number; height: number }> {
+function getImageDimensions(
+  dataUrl: string,
+): Promise<{ width: number; height: number }> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve({ width: img.width, height: img.height });
@@ -58,29 +64,29 @@ function getImageDimensions(dataUrl: string): Promise<{ width: number; height: n
 }
 
 function createSyntheticScreenshot(preset: DemoSimulationPreset): string {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = 760;
   canvas.height = 380;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "";
 
-  ctx.fillStyle = '#0f172a';
+  ctx.fillStyle = "#0f172a";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = "#1e293b";
   ctx.fillRect(24, 24, canvas.width - 48, 54);
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 18px system-ui, sans-serif';
-  ctx.fillText('CAPTURED CHAT SCREENSHOT (SIMULATED DEMO)', 42, 57);
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 18px system-ui, sans-serif";
+  ctx.fillText("CAPTURED CHAT SCREENSHOT (SIMULATED DEMO)", 42, 57);
 
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = "#1e293b";
   ctx.fillRect(24, 98, canvas.width - 48, 240);
 
-  ctx.fillStyle = preset.tierBadge === 'TIER 1' ? '#fda4af' : '#fde68a';
-  ctx.font = '16px system-ui, sans-serif';
+  ctx.fillStyle = preset.tierBadge === "TIER 1" ? "#fda4af" : "#fde68a";
+  ctx.font = "16px system-ui, sans-serif";
 
-  const words = preset.sampleOcrText.split(' ');
-  let line = '';
+  const words = preset.sampleOcrText.split(" ");
+  let line = "";
   let y = 142;
   for (const word of words) {
     const test = line ? `${line} ${word}` : word;
@@ -94,11 +100,11 @@ function createSyntheticScreenshot(preset: DemoSimulationPreset): string {
   }
   if (line) ctx.fillText(line, 44, y);
 
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '13px monospace';
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "13px monospace";
   ctx.fillText(`Captured: ${new Date().toISOString()}`, 44, 312);
 
-  return canvas.toDataURL('image/png');
+  return canvas.toDataURL("image/png");
 }
 
 export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
@@ -111,7 +117,7 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
   const [records, setRecords] = useState<EvidenceRecord[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [dragActive, setDragActive] = useState(false);
-  const [fileError, setFileError] = useState('');
+  const [fileError, setFileError] = useState("");
 
   // Staging current capture before sealing to vault
   const [stagedFile, setStagedFile] = useState<{
@@ -125,13 +131,13 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
     capturedAt: string;
   } | null>(null);
 
-  const [ocrText, setOcrText] = useState('');
-  const [ocrLang, setOcrLang] = useState('eng+amh');
+  const [ocrText, setOcrText] = useState("");
+  const [ocrLang, setOcrLang] = useState("eng+amh");
   const [ocrRunning, setOcrRunning] = useState(false);
   const [ocrProgress, setOcrProgress] = useState(0);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
-  const [pdfSummary, setPdfSummary] = useState('');
+  const [pdfSummary, setPdfSummary] = useState("");
   const [exportingPdf, setExportingPdf] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -150,7 +156,7 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
   }, [ocrText, note, onThreatTextUpdate]);
 
   const processScreenshotFile = async (file: File) => {
-    setFileError('');
+    setFileError("");
     if (!ACCEPTED_MIME_TYPES.includes(file.type)) {
       setFileError(t.screenshotOnlyWarn);
       return;
@@ -184,14 +190,14 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
   };
 
   const handleSimulatePreset = async (preset: DemoSimulationPreset) => {
-    setFileError('');
+    setFileError("");
     const dataUrl = createSyntheticScreenshot(preset);
     const sha256 = await sha256Hex(dataUrl + preset.id);
     const capturedAt = new Date().toISOString();
 
     setStagedFile({
       fileName: `demo-${preset.id}.png`,
-      mimeType: 'image/png',
+      mimeType: "image/png",
       fileSize: Math.round((dataUrl.length * 3) / 4),
       width: 760,
       height: 380,
@@ -200,7 +206,7 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
       capturedAt,
     });
     setOcrText(preset.sampleOcrText);
-    setOcrLang('eng+amh (simulated)');
+    setOcrLang("eng+amh (simulated)");
     setNote(preset.sampleNote);
   };
 
@@ -224,8 +230,8 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
 
       // Reset staging
       setStagedFile(null);
-      setOcrText('');
-      setNote('');
+      setOcrText("");
+      setNote("");
     } finally {
       setSaving(false);
     }
@@ -273,7 +279,6 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
       {/* Live Judge Demo One-Click Simulation Strip */}
       <div className="rounded-2xl border border-cyan-500/30 bg-cyan-950/20 p-4">
         <div className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
-          <Sparkles className="h-4 w-4" />
           {t.simulateTitle}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -283,21 +288,21 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
               type="button"
               onClick={() => void handleSimulatePreset(preset)}
               className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                preset.tierBadge === 'TIER 1'
-                  ? 'border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/50'
-                  : 'border-amber-500/40 bg-amber-950/30 text-amber-200 hover:bg-amber-900/40'
+                preset.tierBadge === "TIER 1"
+                  ? "border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/50"
+                  : "border-amber-500/40 bg-amber-950/30 text-amber-200 hover:bg-amber-900/40"
               }`}
             >
               <span
                 className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                  preset.tierBadge === 'TIER 1'
-                    ? 'bg-rose-500 text-white'
-                    : 'bg-amber-400 text-slate-950'
+                  preset.tierBadge === "TIER 1"
+                    ? "bg-rose-500 text-white"
+                    : "bg-amber-400 text-slate-950"
                 }`}
               >
                 {preset.tierBadge}
               </span>
-              {lang === 'am' ? preset.labelAm : preset.labelEn}
+              {lang === "am" ? preset.labelAm : preset.labelEn}
             </button>
           ))}
         </div>
@@ -322,8 +327,8 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
             onClick={() => fileInputRef.current?.click()}
             className={`cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center transition ${
               dragActive
-                ? 'border-cyan-400 bg-cyan-500/10'
-                : 'border-slate-700 bg-slate-900/80 hover:border-cyan-500/60 hover:bg-slate-900'
+                ? "border-cyan-400 bg-cyan-500/10"
+                : "border-slate-700 bg-slate-900/80 hover:border-cyan-500/60 hover:bg-slate-900"
             }`}
           >
             <input
@@ -339,7 +344,9 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/15 text-cyan-400">
               <UploadCloud className="h-6 w-6" />
             </div>
-            <p className="mt-3 text-sm font-semibold text-white">{t.dropzoneTitle}</p>
+            <p className="mt-3 text-sm font-semibold text-white">
+              {t.dropzoneTitle}
+            </p>
             <p className="mt-1 text-xs text-slate-400">{t.dropzoneDesc}</p>
           </div>
 
@@ -363,7 +370,7 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
                     {stagedFile.fileName}
                   </p>
                   <p className="text-[11px] text-slate-400">
-                    {stagedFile.width}×{stagedFile.height}px •{' '}
+                    {stagedFile.width}×{stagedFile.height}px •{" "}
                     {(stagedFile.fileSize / 1024).toFixed(1)} KB
                   </p>
                   <p className="truncate font-mono text-[11px] text-cyan-300">
@@ -380,7 +387,9 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
                 <div className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-1.5 font-medium text-cyan-300">
                     <ScanText className="h-3.5 w-3.5" />
-                    {ocrRunning ? `${t.ocrScanning} (${ocrProgress}%)` : `${t.ocrReady} (${ocrLang})`}
+                    {ocrRunning
+                      ? `${t.ocrScanning} (${ocrProgress}%)`
+                      : `${t.ocrReady} (${ocrLang})`}
                   </span>
                 </div>
                 {ocrRunning && (
@@ -422,16 +431,16 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
             onClick={() => void handleSealEvidence()}
             className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold transition ${
               tier1Paused
-                ? 'cursor-not-allowed bg-rose-950 text-rose-300 ring-1 ring-rose-500/50'
-                : 'bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40'
+                ? "cursor-not-allowed bg-rose-950 text-rose-300 ring-1 ring-rose-500/50"
+                : "bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40"
             }`}
           >
             <Lock className="h-4 w-4" />
             {tier1Paused
               ? t.lockedByTier1
               : saving
-              ? t.savingBtn
-              : t.saveEncryptedBtn}
+                ? t.savingBtn
+                : t.saveEncryptedBtn}
           </button>
         </div>
       </div>
@@ -464,7 +473,7 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
                   setSelectedIds(
                     selectedIds.size === records.length
                       ? new Set()
-                      : new Set(records.map((r) => r.id))
+                      : new Set(records.map((r) => r.id)),
                   )
                 }
                 className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
@@ -485,7 +494,9 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
         </div>
 
         {records.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-400">{t.vaultEmpty}</p>
+          <p className="py-10 text-center text-sm text-slate-400">
+            {t.vaultEmpty}
+          </p>
         ) : (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {records.map((item) => {
@@ -495,8 +506,8 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
                   key={item.id}
                   className={`rounded-2xl border p-4 transition ${
                     checked
-                      ? 'border-cyan-500/50 bg-slate-950/80'
-                      : 'border-slate-800 bg-slate-950/40'
+                      ? "border-cyan-500/50 bg-slate-950/80"
+                      : "border-slate-800 bg-slate-950/40"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -514,12 +525,12 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
                     </button>
 
                     <div className="flex items-center gap-2">
-                      {item.triage.tier !== 'none' && (
+                      {item.triage.tier !== "none" && (
                         <span
                           className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
-                            item.triage.tier === 'tier1'
-                              ? 'bg-rose-500/20 text-rose-300'
-                              : 'bg-amber-500/20 text-amber-300'
+                            item.triage.tier === "tier1"
+                              ? "bg-rose-500/20 text-rose-300"
+                              : "bg-amber-500/20 text-amber-300"
                           }`}
                         >
                           {item.triage.category || item.triage.tier}
@@ -545,7 +556,7 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
                     <div className="min-w-0 flex-1 space-y-1.5 text-xs">
                       <p className="text-slate-300">
                         <span className="font-semibold text-slate-400">
-                          {t.timestampLabel}:{' '}
+                          {t.timestampLabel}:{" "}
                         </span>
                         {item.capturedAt}
                       </p>
@@ -554,7 +565,9 @@ export const EvidenceLockerTab: React.FC<EvidenceLockerTabProps> = ({
                         {item.sha256}
                       </p>
                       {item.note && (
-                        <p className="line-clamp-2 text-slate-200">{item.note}</p>
+                        <p className="line-clamp-2 text-slate-200">
+                          {item.note}
+                        </p>
                       )}
                       {item.ocrText && (
                         <p className="line-clamp-2 rounded bg-slate-900 px-2 py-1 text-[11px] text-slate-400">

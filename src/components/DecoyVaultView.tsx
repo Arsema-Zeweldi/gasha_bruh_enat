@@ -7,7 +7,7 @@ import { loadDecoyNotes, saveDecoyNote } from '../services/vaultDb';
 interface DecoyVaultViewProps {
   vaultKey: CryptoKey;
   lang: Language;
-  onToggleLang: () => void;
+  onToggleLang: (nextLang?: Language) => void;
   onPanicExit: () => void;
 }
 
@@ -61,13 +61,16 @@ export const DecoyVaultView: React.FC<DecoyVaultViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onToggleLang}
-              className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+            <select
+              aria-label="Select language"
+              value={lang}
+              onChange={(e) => onToggleLang(e.target.value as Language)}
+              className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 focus:outline-none"
             >
-              {lang === 'en' ? 'አማርኛ' : 'EN'}
-            </button>
+              <option value="en">English</option>
+              <option value="am">አማርኛ</option>
+              <option value="om">Afaan Oromoo</option>
+            </select>
             <button
               type="button"
               onClick={onPanicExit}

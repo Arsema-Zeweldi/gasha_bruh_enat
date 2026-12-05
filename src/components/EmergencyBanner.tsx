@@ -60,7 +60,7 @@ export const EmergencyBanner: React.FC<EmergencyBannerProps> = ({
   return (
     <div
       role="alert"
-      className="mb-6 rounded-2xl border-2 border-rose-500 bg-gradient-to-r from-rose-950 via-red-950 to-rose-900 p-5 text-white shadow-[0_0_35px_rgba(244,63,94,0.35)]"
+      className="mb-6 rounded-2xl border-2 border-rose-500 bg-gradient-to-r from-rose-950 via-red-950 to-rose-900 p-5 text-white"
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">

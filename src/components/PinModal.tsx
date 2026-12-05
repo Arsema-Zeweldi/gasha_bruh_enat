@@ -117,7 +117,7 @@ export const PinModal: React.FC<PinModalProps> = ({
                 key={idx}
                 className={`h-4 w-4 rounded-full border-2 transition-all ${
                   idx < pin.length
-                    ? 'scale-110 border-sky-400 bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.6)]'
+                    ? 'scale-110 border-sky-400 bg-sky-400'
                     : 'border-slate-600 bg-slate-800'
                 }`}
               />

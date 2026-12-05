@@ -1,62 +1,137 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Activity,
-  FileImage,
-  Globe,
-  LogOut,
-  Map as MapIcon,
-  QrCode,
-  Shield,
-} from 'lucide-react';
-import type {
-  Language,
-  SafeContact,
-  ThreatTriageResult,
-  VaultMode,
-  VaultTab,
-} from './types/gasha';
-import { TRANSLATIONS } from './i18n/translations';
-import { analyzeThreatText } from './services/triageEngine';
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import type { Language, SafeContact, VaultMode } from "./types/gasha";
+import { LanguageProvider } from "./i18n";
 import {
   ensureVaultInitialized,
   loadSafeContact,
   unlockVaultWithPin,
-} from './services/vaultDb';
-import { WeatherDisguise } from './components/WeatherDisguise';
-import { PinModal } from './components/PinModal';
-import { DecoyVaultView } from './components/DecoyVaultView';
-import { EmergencyBanner } from './components/EmergencyBanner';
-import { EvidenceLockerTab } from './components/EvidenceLockerTab';
-import { DeepfakeSealTab } from './components/DeepfakeSealTab';
-import { HotspotMapTab } from './components/HotspotMapTab';
-import { SettingsPwaTab } from './components/SettingsPwaTab';
+} from "./services/vaultDb";
+import { WeatherDisguise } from "./components/WeatherDisguise";
+import { PinModal } from "./components/PinModal";
+import { DecoyVaultView } from "./components/DecoyVaultView";
+import { LoginPage } from "./components/LoginPage";
+import { RegisterPage } from "./components/RegisterPage";
+import { Fayda } from "./components/FaydaVerification";
+import {
+  Dashboard,
+  type EvidenceItem,
+  type ReportItem,
+} from "./components/mainPage";
+import {
+  DEFAULT_EVIDENCE_RECORDS,
+  EvidenceLocker,
+  type EvidenceRecord,
+} from "./components/EvidenceLocker";
+import { ThreatAssessment } from "./components/ThreatAssessment";
+import {
+  AnonymousReporting,
+  type AnonymousReportData,
+} from "./components/AnonReporting";
+import { DeepfakeSafetyCenter } from "./components/DeepFake";
+import { PrivacySettings } from "./components/settings";
 
-const EMPTY_TRIAGE: ThreatTriageResult = {
-  tier: 'none',
-  category: null,
-  matchedTerms: [],
-  severityScore: 0,
-  analyzedAt: '',
-};
+type AppRoute =
+  | "/"
+  | "/login"
+  | "/register"
+  | "/fayda-verification"
+  | "/dashboard"
+  | "/evidence-locker"
+  | "/threat-assessment"
+  | "/anonymous-reporting"
+  | "/deepfake-safety"
+  | "/settings";
+
+const VALID_ROUTES = new Set<string>([
+  "/",
+  "/login",
+  "/register",
+  "/fayda-verification",
+  "/dashboard",
+  "/evidence-locker",
+  "/threat-assessment",
+  "/anonymous-reporting",
+  "/deepfake-safety",
+  "/settings",
+]);
+
+function normalizeRoute(raw: string): AppRoute {
+  const cleaned = raw.replace(/^#/, "").trim() || "/";
+  return VALID_ROUTES.has(cleaned) ? (cleaned as AppRoute) : "/";
+}
+
+function getInitialRoute(): AppRoute {
+  if (typeof window === "undefined") return "/";
+  if (window.location.hash) {
+    return normalizeRoute(window.location.hash);
+  }
+  return normalizeRoute(window.location.pathname);
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "SB";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 const EMPTY_CONTACT: SafeContact = {
-  name: '',
-  phone: '',
-  relationship: '',
+  name: "",
+  phone: "",
+  relationship: "",
 };
 
+const INITIAL_REPORTS: ReportItem[] = [
+  {
+    id: "rep-1",
+    title: "Online Harassment · #ANON-4821",
+    meta: "Submitted Dec 03, 2026 · Addis Ababa",
+    status: "Logged",
+  },
+];
+
+function getInitialLanguage(): Language {
+  if (typeof window === "undefined") return "en";
+  try {
+    const saved = window.localStorage.getItem("gasha_language");
+    if (saved === "en" || saved === "am" || saved === "om") return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return "en";
+}
+
 export function App() {
-  const [vaultMode, setVaultMode] = useState<VaultMode>('locked');
+  const [route, setRoute] = useState<AppRoute>(getInitialRoute);
+  const [vaultMode, setVaultMode] = useState<VaultMode>("locked");
   const [vaultKey, setVaultKey] = useState<CryptoKey | null>(null);
   const [pinModalOpen, setPinModalOpen] = useState(false);
 
-  const [lang, setLang] = useState<Language>('en');
-  const [activeTab, setActiveTab] = useState<VaultTab>('evidence');
-  const [safeContact, setSafeContact] = useState<SafeContact>(EMPTY_CONTACT);
+  const [lang, setLang] = useState<Language>(getInitialLanguage);
 
-  // Real-time threat triage state
-  const [liveTriage, setLiveTriage] = useState<ThreatTriageResult>(EMPTY_TRIAGE);
-  const [tier1Acknowledged, setTier1Acknowledged] = useState(false);
+  const handleLanguageChange = useCallback((nextLang: Language) => {
+    setLang(nextLang);
+    try {
+      window.localStorage.setItem("gasha_language", nextLang);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+  const [displayName, setDisplayName] = useState("Selamawit Bekele");
+  const [recoveryContact, setRecoveryContact] = useState(
+    "selam.demo@example.et",
+  );
+  const [safeContact, setSafeContact] = useState<SafeContact>(EMPTY_CONTACT);
+  const [faydaVerified, setFaydaVerified] = useState(false);
+
+  const [evidenceRecords, setEvidenceRecords] = useState<EvidenceRecord[]>(
+    DEFAULT_EVIDENCE_RECORDS,
+  );
+  const [reports, setReports] = useState<ReportItem[]>(INITIAL_REPORTS);
+  const [threatAssessmentsCount, setThreatAssessmentsCount] = useState(2);
+  const [lastThreatCheckLabel, setLastThreatCheckLabel] = useState(
+    "Last check: Dec 04, 2026",
+  );
 
   const lastEscTimeRef = useRef<number>(0);
 
@@ -64,27 +139,45 @@ export function App() {
     void ensureVaultInitialized();
   }, []);
 
-  // Keep page title disguised while locked
-  useEffect(() => {
-    document.title =
-      vaultMode === 'real' ? 'Gasha (ጋሻ) • Shield Vault' : 'Addis Ababa Weather';
-  }, [vaultMode]);
-
-  const handlePanicExit = useCallback(() => {
-    // Wipe session key and all decrypted state from memory immediately
-    setVaultKey(null);
-    setVaultMode('locked');
-    setPinModalOpen(false);
-    setLiveTriage(EMPTY_TRIAGE);
-    setTier1Acknowledged(false);
-    setSafeContact(EMPTY_CONTACT);
-    setActiveTab('evidence');
+  const navigate = useCallback((nextRawRoute: string) => {
+    const next = normalizeRoute(nextRawRoute);
+    setRoute(next);
+    if (typeof window !== "undefined") {
+      const targetHash = `#${next}`;
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
   }, []);
 
-  // Panic Quick-Exit: Pressing Escape twice within 1.5s wipes keys & snaps to Weather
+  // Sync browser back/forward hash navigation
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(normalizeRoute(window.location.hash));
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  // Update page title by active route
+  useEffect(() => {
+    document.title =
+      route === "/" ? "GASHA (ጋሻ) • Digital Safety" : "GASHA (ጋሻ) • Safety Vault";
+  }, [route]);
+
+  const handlePanicExit = useCallback(() => {
+    setVaultKey(null);
+    setVaultMode("locked");
+    setPinModalOpen(false);
+    setSafeContact(EMPTY_CONTACT);
+    navigate("/");
+  }, [navigate]);
+
+  // Panic Quick-Exit: Pressing Escape twice within 1.5s wipes keys & snaps to Landing
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && vaultMode !== 'locked') {
+      if (e.key === "Escape" && (vaultMode !== "locked" || route !== "/")) {
         const now = Date.now();
         if (now - lastEscTimeRef.current < 1500) {
           lastEscTimeRef.current = 0;
@@ -94,9 +187,9 @@ export function App() {
         }
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [vaultMode, handlePanicExit]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [vaultMode, route, handlePanicExit]);
 
   const handlePinSubmit = async (pin: string): Promise<boolean> => {
     const result = await unlockVaultWithPin(pin);
@@ -106,200 +199,229 @@ export function App() {
     setVaultMode(result.mode);
     setPinModalOpen(false);
 
-    if (result.mode === 'real') {
+    if (result.mode === "real") {
       const contact = await loadSafeContact(result.key);
       setSafeContact(contact);
+      navigate("/dashboard");
     }
     return true;
   };
 
-  const handleThreatTextUpdate = useCallback((combinedText: string) => {
-    const res = analyzeThreatText(combinedText);
-    setLiveTriage(res);
-    if (res.tier !== 'tier1') {
-      setTier1Acknowledged(false);
-    }
-  }, []);
-
-  const tier1Paused = liveTriage.tier === 'tier1' && !tier1Acknowledged;
-  const t = TRANSLATIONS[lang];
-
-  if (vaultMode === 'locked' || !vaultKey) {
+  if (vaultMode === "decoy" && vaultKey) {
     return (
-      <>
-        <WeatherDisguise onTriggerPinModal={() => setPinModalOpen(true)} />
-        <PinModal
-          isOpen={pinModalOpen}
+      <LanguageProvider
+        initialLanguage={lang}
+        onLanguageChange={handleLanguageChange}
+      >
+        <DecoyVaultView
+          vaultKey={vaultKey}
           lang={lang}
-          onClose={() => setPinModalOpen(false)}
-          onSubmitPin={handlePinSubmit}
+          onToggleLang={(nextLang) =>
+            handleLanguageChange(
+              nextLang ?? (lang === "en" ? "am" : lang === "am" ? "om" : "en"),
+            )
+          }
+          onPanicExit={handlePanicExit}
         />
-      </>
+      </LanguageProvider>
     );
   }
 
-  if (vaultMode === 'decoy') {
-    return (
-      <DecoyVaultView
-        vaultKey={vaultKey}
-        lang={lang}
-        onToggleLang={() => setLang((l) => (l === 'en' ? 'am' : 'en'))}
-        onPanicExit={handlePanicExit}
-      />
-    );
-  }
+  const firstName = displayName.trim().split(/\s+/)[0] || "Selamawit";
+  const userInitials = getInitials(displayName);
+  const shortUserName =
+    displayName.trim().split(/\s+/).length > 1
+      ? `${firstName} ${displayName.trim().split(/\s+/).slice(-1)[0][0]}.`
+      : displayName;
 
-  const navItems: { id: VaultTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'evidence', label: t.tabs.evidence, icon: <FileImage className="h-4 w-4" /> },
-    { id: 'deepfake', label: t.tabs.deepfake, icon: <QrCode className="h-4 w-4" /> },
-    { id: 'hotspots', label: t.tabs.hotspots, icon: <MapIcon className="h-4 w-4" /> },
-    { id: 'settings', label: t.tabs.settings, icon: <Globe className="h-4 w-4" /> },
-  ];
+  const recentEvidence: EvidenceItem[] = evidenceRecords
+    .slice(0, 3)
+    .map((rec) => ({
+      id: rec.id,
+      fileName: rec.fileName,
+      meta: rec.shortMeta,
+      icon: rec.icon,
+      badgeText: "SHA-256",
+    }));
 
-  return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      {/* Persistent Top Vault Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400 ring-1 ring-cyan-500/30">
-              <Shield className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-white sm:text-lg">
-                {t.appName}
-              </h1>
-              <p className="text-[11px] font-medium text-emerald-400">
-                {t.vaultSecuredBadge}
-              </p>
-            </div>
-          </div>
+  const handleSubmitReport = (data: AnonymousReportData) => {
+    const todayLabel = new Date().toLocaleDateString("en-US", {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
+    });
+    const newReport: ReportItem = {
+      id: `rep-${Date.now()}`,
+      title: `${data.category} · ${data.referenceId}`,
+      meta: `Submitted ${todayLabel}${data.location ? ` · ${data.location}` : ""}`,
+      status: data.isAnonymous ? "Anonymous" : "Logged",
+    };
+    setReports((prev) => [newReport, ...prev]);
+  };
 
-          <div className="flex items-center gap-2.5">
-            {/* Prominent Bilingual Switcher in Header */}
-            <div className="flex overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
-              <button
-                type="button"
-                onClick={() => setLang('en')}
-                className={`px-3 py-1.5 text-xs font-bold transition ${
-                  lang === 'en'
-                    ? 'bg-cyan-500 text-slate-950'
-                    : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang('am')}
-                className={`px-3 py-1.5 text-xs font-bold transition ${
-                  lang === 'am'
-                    ? 'bg-cyan-500 text-slate-950'
-                    : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                አማርኛ
-              </button>
-            </div>
+  const handleLogOut = (e: React.MouseEvent<HTMLElement>) => {
+    e.preventDefault();
+    setVaultKey(null);
+    setVaultMode("locked");
+    navigate("/login");
+  };
 
-            {/* Persistent Red Quick Exit Button */}
-            <button
-              type="button"
-              onClick={handlePanicExit}
-              title={t.quickExitHint}
-              className="flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-lg shadow-rose-950/50 transition hover:bg-rose-500 active:scale-95"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>{t.quickExit}</span>
-              <span className="hidden rounded bg-rose-800/80 px-1.5 py-0.5 text-[10px] font-medium sm:inline">
-                {t.quickExitHint}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* 4 Vault Tabs */}
-        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2.5 sm:px-6">
-          {navItems.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
-                  active
-                    ? 'bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/40'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
-                }`}
-              >
-                {tab.icon}
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        {/* Real-Time Triage Status Pill */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/60 px-3.5 py-2 text-xs text-slate-300">
-          <span className="flex items-center gap-2">
-            <Activity className="h-3.5 w-3.5 text-emerald-400" />
-            {t.triage.activeMonitor}
-          </span>
-          <span className="text-[11px] text-slate-400">
-            991 Police • 7711 GBV Helpline
-          </span>
-        </div>
-
-        {/* Always-Active Tier 1 Emergency Danger Banner */}
-        <EmergencyBanner
-          triage={liveTriage}
-          lang={lang}
-          safeContact={safeContact}
-          onAcknowledgeSafe={() => setTier1Acknowledged(true)}
-        />
-
-        {activeTab === 'evidence' && (
-          <EvidenceLockerTab
-            vaultKey={vaultKey}
-            lang={lang}
-            tier1Paused={tier1Paused}
-            liveTriage={liveTriage}
-            onThreatTextUpdate={handleThreatTextUpdate}
+  const renderPage = () => {
+    switch (route) {
+      case "/login":
+        return (
+          <LoginPage
+            onNavigate={navigate}
+            onTriggerPinModal={() => setPinModalOpen(true)}
+            onSubmitLogin={({ identifier }) => {
+              if (identifier.trim()) {
+                setRecoveryContact(identifier.trim());
+              }
+              setVaultMode("real");
+              navigate("/dashboard");
+            }}
           />
-        )}
+        );
 
-        {activeTab === 'deepfake' && (
-          <DeepfakeSealTab
-            vaultKey={vaultKey}
-            lang={lang}
-            onThreatTextUpdate={handleThreatTextUpdate}
+      case "/register":
+        return (
+          <RegisterPage
+            onNavigate={navigate}
+            onSubmitRegistration={({ fullName, contact }) => {
+              if (fullName.trim()) setDisplayName(fullName.trim());
+              if (contact.trim()) setRecoveryContact(contact.trim());
+              setVaultMode("real");
+              navigate("/dashboard");
+            }}
           />
-        )}
+        );
 
-        {activeTab === 'hotspots' && (
-          <HotspotMapTab
-            lang={lang}
-            tier1Paused={tier1Paused}
-            liveTriage={liveTriage}
-            onThreatTextUpdate={handleThreatTextUpdate}
+      case "/fayda-verification":
+        return (
+          <Fayda
+            onNavigate={navigate}
+            onContinueToFayda={(e) => {
+              e.preventDefault();
+              setFaydaVerified(true);
+              setVaultMode("real");
+              navigate("/dashboard");
+            }}
+            onContinueWithoutVerification={(e) => {
+              e.preventDefault();
+              setVaultMode("real");
+              navigate("/dashboard");
+            }}
           />
-        )}
+        );
 
-        {activeTab === 'settings' && (
-          <SettingsPwaTab
-            vaultKey={vaultKey}
+      case "/dashboard":
+        return (
+          <Dashboard
+            userName={firstName}
+            userInitials={userInitials}
+            preservedEvidenceCount={evidenceRecords.length}
+            threatAssessmentsCount={threatAssessmentsCount}
+            lastThreatCheckLabel={lastThreatCheckLabel}
+            anonymousReportsCount={reports.length}
+            recentEvidence={recentEvidence}
+            recentReports={reports.slice(0, 3)}
+            onNavigate={navigate}
+          />
+        );
+
+      case "/evidence-locker":
+        return (
+          <EvidenceLocker
+            userName={shortUserName}
+            userInitials={userInitials}
+            records={evidenceRecords}
+            onRecordsChange={setEvidenceRecords}
+            onNavigate={navigate}
+          />
+        );
+
+      case "/threat-assessment":
+        return (
+          <ThreatAssessment
             lang={lang}
-            onChangeLang={setLang}
+            userName={shortUserName}
+            userInitials={userInitials}
+            onNavigate={navigate}
+            onAssessmentComplete={() => {
+              setThreatAssessmentsCount((c) => c + 1);
+              setLastThreatCheckLabel("Last check: Just now");
+            }}
+          />
+        );
+
+      case "/anonymous-reporting":
+        return (
+          <AnonymousReporting
+            userName={shortUserName}
+            userInitials={userInitials}
+            onSubmitReport={handleSubmitReport}
+            onNavigate={navigate}
+          />
+        );
+
+      case "/deepfake-safety":
+        return (
+          <DeepfakeSafetyCenter
+            userName={shortUserName}
+            userInitials={userInitials}
+            onNavigate={navigate}
+          />
+        );
+
+      case "/settings":
+        return (
+          <PrivacySettings
+            vaultKey={vaultKey ?? undefined}
+            lang={lang}
+            onChangeLang={handleLanguageChange}
             safeContact={safeContact}
             onSafeContactUpdated={setSafeContact}
-            onPanicExit={handlePanicExit}
+            userName={shortUserName}
+            userInitials={userInitials}
+            initialDisplayName={displayName}
+            initialRecoveryContact={recoveryContact}
+            onDisplayNameChange={setDisplayName}
+            onRecoveryContactChange={setRecoveryContact}
+            faydaVerified={faydaVerified}
+            faydaStatusLabel={
+              faydaVerified ? "Verified via Fayda ID" : "Optional — Not Linked"
+            }
+            storageSummary={`${evidenceRecords.length} sealed file${evidenceRecords.length === 1 ? "" : "s"} · Local Vault`}
+            storagePercent={Math.min(100, evidenceRecords.length * 4)}
+            onNavigate={navigate}
+            onLogOut={handleLogOut}
           />
-        )}
-      </main>
-    </div>
+        );
+
+      case "/":
+      default:
+        return (
+          <WeatherDisguise
+            onNavigate={navigate}
+            onTriggerPinModal={() => setPinModalOpen(true)}
+          />
+        );
+    }
+  };
+
+  return (
+    <LanguageProvider
+      initialLanguage={lang}
+      onLanguageChange={handleLanguageChange}
+    >
+      {renderPage()}
+      <PinModal
+        isOpen={pinModalOpen}
+        lang={lang}
+        onClose={() => setPinModalOpen(false)}
+        onSubmitPin={handlePinSubmit}
+      />
+    </LanguageProvider>
   );
 }
 
